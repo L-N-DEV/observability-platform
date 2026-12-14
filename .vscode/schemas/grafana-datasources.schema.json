@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Grafana datasource provisioning",
+  "type": "object",
+  "required": ["apiVersion", "datasources"],
+  "properties": {
+    "apiVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "datasources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "access": {
+            "type": "string",
+            "enum": ["proxy", "direct"]
+          },
+          "url": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "orgId": {
+            "type": "integer"
+          },
+          "uid": {
+            "type": "string"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "jsonData": {
+            "type": "object"
+          },
+          "secureJsonData": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "deleteDatasources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "orgId"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "orgId": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,4 +1,9 @@
 {
   "java.compile.nullAnalysis.mode": "automatic",
-  "java.configuration.updateBuildConfiguration": "interactive"
+  "java.configuration.updateBuildConfiguration": "interactive",
+  "yaml.schemas": {
+    "./.vscode/schemas/grafana-datasources.schema.json": [
+      "config/grafana/provisioning/datasources/prometheus.yml"
+    ]
+  }
 }
