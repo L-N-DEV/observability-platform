@@ -1,11 +1,11 @@
 package com.enterprise.observability.service;
 
 import com.enterprise.observability.dto.*;
-import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 
 public interface OrderService {
-  OrderResponse create(CreateOrderRequest r);
+  OrderResponse create(CreateOrderRequest request);
 
   OrderResponse process(UUID id);
 
@@ -13,5 +13,5 @@ public interface OrderService {
 
   OrderResponse get(UUID id);
 
-  List<OrderResponse> list();
+  PageResponse<OrderResponse> list(Pageable pageable);
 }

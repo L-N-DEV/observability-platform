@@ -4,12 +4,13 @@
 flowchart LR
   Client --> Controller --> Service --> Repository --> PostgreSQL
   Service --> Micrometer --> Prometheus --> Grafana
-  Service --> Observation --> Collector[OTLP Collector]
+  Service --> Observation --> Collector[OTel Collector] --> Tempo
   Actuator --> Health[Health indicators]
   Health --> PostgreSQL
   Health --> Redis
   Health --> Kafka
-  Health --> ExternalAPI
+  Health -. informational .-> ExternalAPI
+  Tempo --> Grafana
 ```
 
 Controllers validate transport input and return DTOs. Services implement transactional business

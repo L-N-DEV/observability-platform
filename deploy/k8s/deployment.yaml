@@ -1,0 +1,120 @@
+# Reference manifest. Secrets (observability-platform-secrets) must be provisioned by your
+# secret manager (External Secrets, Sealed Secrets, Vault, ...), never committed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observability-platform
+  labels:
+    app.kubernetes.io/name: observability-platform
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: observability-platform
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: observability-platform
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: observability-platform
+      containers:
+        - name: app
+          image: observability-platform:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 8081
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+            - name: TRACING_SAMPLE_PROBABILITY
+              value: "0.1"
+          envFrom:
+            - secretRef:
+                name: observability-platform-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: management
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: management
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: management
+            periodSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: observability-platform
+  labels:
+    app.kubernetes.io/name: observability-platform
+spec:
+  selector:
+    app.kubernetes.io/name: observability-platform
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Management port is intentionally NOT on the public Service; scrape it in-cluster only.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: observability-platform
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: observability-platform

@@ -1,2 +1,4 @@
 management.endpoint.health.show-details: never
 server.forward-headers-strategy: framework
+springdoc.api-docs.enabled: false
+springdoc.swagger-ui.enabled: false

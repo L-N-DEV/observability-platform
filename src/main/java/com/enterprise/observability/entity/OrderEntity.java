@@ -1,5 +1,6 @@
 package com.enterprise.observability.entity;
 
+import com.enterprise.observability.exception.InvalidOrderStateException;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -56,7 +57,21 @@ public class OrderEntity {
     return createdAt;
   }
 
-  public void setStatus(OrderStatus status) {
-    this.status = status;
+  /** Moves a newly created order to {@link OrderStatus#PROCESSED}. */
+  public void markProcessed() {
+    transitionFromCreated(OrderStatus.PROCESSED);
+  }
+
+  /** Moves a newly created order to {@link OrderStatus#PAYMENT_FAILED}. */
+  public void markPaymentFailed() {
+    transitionFromCreated(OrderStatus.PAYMENT_FAILED);
+  }
+
+  private void transitionFromCreated(OrderStatus target) {
+    if (status != OrderStatus.CREATED) {
+      throw new InvalidOrderStateException(
+          "Order in status " + status + " cannot transition to " + target);
+    }
+    status = target;
   }
 }

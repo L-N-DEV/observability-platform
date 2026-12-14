@@ -1,3 +1,6 @@
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
 receivers:
   otlp:
     protocols:
@@ -5,13 +8,31 @@ receivers:
         endpoint: 0.0.0.0:4317
       http:
         endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  batch:
+    send_batch_size: 1024
+    timeout: 5s
 exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
   debug:
     verbosity: basic
 service:
+  extensions:
+    - health_check
   pipelines:
     traces:
       receivers:
         - otlp
+      processors:
+        - memory_limiter
+        - batch
       exporters:
+        - otlp/tempo
         - debug
