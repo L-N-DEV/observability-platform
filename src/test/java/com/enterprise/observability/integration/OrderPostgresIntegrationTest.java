@@ -56,7 +56,8 @@ class OrderPostgresIntegrationTest {
     String id = json.readTree(created.getResponse().getContentAsString()).get("id").asText();
     assertThat(created.getResponse().getHeader("Location")).endsWith("/api/v1/orders/" + id);
 
-    mvc.perform(post("/api/v1/orders/" + id + "/process").with(httpBasic("app", "test-app-password")))
+    mvc.perform(
+            post("/api/v1/orders/" + id + "/process").with(httpBasic("app", "test-app-password")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("PROCESSED"));
 

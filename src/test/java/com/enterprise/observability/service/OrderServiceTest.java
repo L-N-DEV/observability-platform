@@ -69,8 +69,7 @@ class OrderServiceTest {
 
   @Test
   void recordsPaymentFailure() {
-    when(repository.findById(any()))
-        .thenReturn(Optional.of(new OrderEntity("c", BigDecimal.TEN)));
+    when(repository.findById(any())).thenReturn(Optional.of(new OrderEntity("c", BigDecimal.TEN)));
     assertEquals(OrderStatus.PAYMENT_FAILED, service.failPayment(UUID.randomUUID()).status());
     assertEquals(1.0, registry.get("payments.failures").counter().count());
   }

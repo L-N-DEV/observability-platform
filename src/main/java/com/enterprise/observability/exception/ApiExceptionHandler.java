@@ -74,8 +74,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(Exception.class)
   ProblemDetail unexpected(Exception e) {
     log.error("Unhandled API failure", e);
-    return problem(
-        HttpStatus.INTERNAL_SERVER_ERROR, "internal", "An unexpected error occurred");
+    return problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal", "An unexpected error occurred");
   }
 
   @Override

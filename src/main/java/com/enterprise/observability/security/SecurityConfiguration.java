@@ -40,7 +40,8 @@ public class SecurityConfiguration {
             a ->
                 a.requestMatchers("/api/**")
                     .hasRole("APP")
-                    .requestMatchers("/error", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                    .requestMatchers(
+                        "/error", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                     .permitAll()
                     .anyRequest()
                     .denyAll())
