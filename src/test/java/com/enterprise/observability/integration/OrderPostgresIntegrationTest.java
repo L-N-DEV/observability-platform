@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.enterprise.observability.entity.OrderEntity;
 import com.enterprise.observability.repository.OrderRepository;
 import java.math.BigDecimal;
+import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,6 +38,7 @@ class OrderPostgresIntegrationTest {
     assertTrue(postgres.isRunning());
     var saved =
         orderRepository.save(new OrderEntity("integration-customer", new BigDecimal("18.25")));
-    assertEquals(saved.getId(), orderRepository.findById(saved.getId()).orElseThrow().getId());
+    var id = Objects.requireNonNull(saved.getId());
+    assertEquals(id, orderRepository.findById(id).orElseThrow().getId());
   }
 }

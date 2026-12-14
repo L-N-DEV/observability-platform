@@ -8,7 +8,9 @@ import com.enterprise.observability.observability.metrics.BusinessMetrics;
 import com.enterprise.observability.repository.OrderRepository;
 import com.enterprise.observability.service.OrderService;
 import io.micrometer.observation.annotation.Observed;
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,7 +30,8 @@ public class OrderServiceImpl implements OrderService {
   @Transactional
   @Observed(name = "order.create")
   public OrderResponse create(CreateOrderRequest r) {
-    OrderEntity e = repository.save(mapper.toEntity(r));
+    OrderEntity entity = Objects.requireNonNull(mapper.toEntity(r));
+    OrderEntity e = repository.save(entity);
     metrics.orderCreated(r.amount().doubleValue());
     return mapper.toResponse(e);
   }
@@ -71,7 +74,7 @@ public class OrderServiceImpl implements OrderService {
 
   private OrderEntity find(UUID id) {
     return repository
-        .findById(id)
+        .findById(Objects.requireNonNull(id))
         .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
   }
 }
