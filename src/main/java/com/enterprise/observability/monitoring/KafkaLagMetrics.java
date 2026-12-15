@@ -63,8 +63,6 @@ public class KafkaLagMetrics {
       lag.set(total);
       available.set(1);
     } catch (Exception ignored) {
-      // Keep the last successful sample; availability lets dashboards distinguish stale/unknown
-      // data.
       available.set(0);
     }
   }
