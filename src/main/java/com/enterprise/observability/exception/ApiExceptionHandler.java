@@ -12,6 +12,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.*;
 import org.springframework.lang.Nullable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -28,7 +30,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
-  private static final String TYPE_BASE = "https://errors.observability.example/";
+  public static final String TYPE_BASE = "https://errors.observability.example/";
 
   private final ObjectProvider<Tracer> tracer;
 
@@ -69,6 +71,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             .map(v -> fieldError(lastNode(v.getPropertyPath().toString()), v.getMessage()))
             .toList());
     return detail;
+  }
+
+  /**
+   * Security exceptions raised inside controllers (e.g. {@code @PreAuthorize}) must reach Spring
+   * Security's ExceptionTranslationFilter, which renders the proper 401/403 with the OAuth2
+   * challenge header, instead of falling into the catch-all 500 handler below.
+   */
+  @ExceptionHandler({AccessDeniedException.class, AuthenticationException.class})
+  void rethrowSecurityException(RuntimeException e) {
+    throw e;
   }
 
   @ExceptionHandler(Exception.class)

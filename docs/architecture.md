@@ -2,7 +2,10 @@
 
 ```mermaid
 flowchart LR
-  Client --> Controller --> Service --> Repository --> PostgreSQL
+  Client -- Bearer JWT --> Controller
+  IdP[OIDC provider / Keycloak] -. JWKS .-> Controller
+  Client -. client credentials .-> IdP
+  Controller --> Service --> Repository --> PostgreSQL
   Service --> Micrometer --> Prometheus --> Grafana
   Service --> Observation --> Collector[OTel Collector] --> Tempo
   Actuator --> Health[Health indicators]

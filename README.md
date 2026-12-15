@@ -8,7 +8,7 @@ OpenTelemetry tracing into Tempo, PostgreSQL (Flyway), Redis and Kafka.
 | --- | --- |
 | API | Versioned REST, bounded pagination, OpenAPI/Swagger UI (`/swagger-ui.html`, off in `prod`) |
 | Errors | RFC 9457 `application/problem+json` with field errors and `traceId` |
-| Security | Stateless HTTP Basic, deny-by-default, separate management port and role |
+| Security | OAuth2 resource server (JWT/OIDC: issuer, audience, signature, expiry), scope-based method security, RFC 9457 401/403, CORS, audit metrics, deny-by-default |
 | Reliability | Optimistic locking (409 on conflict), graceful shutdown, virtual threads |
 | Observability | RED metrics + SLO buckets, business counters, traces → Tempo, structured JSON logs |
 | Quality gates | Spotless (google-java-format), JaCoCo ≥ 70 % lines, Maven Enforcer, Testcontainers |
@@ -21,9 +21,18 @@ then run `docker compose up --build`. This starts the app and its local dependen
 observability stack. For Maven execution, export the same variables into your shell and run
 `mvn spring-boot:run`. The application uses port 8080 and a separate management listener on 8081.
 
+The API accepts OAuth2 bearer tokens. Compose starts Keycloak on http://localhost:8180 with an
+`observability` realm and two client-credentials clients: `observability-client` (scopes
+`orders:read orders:write`) and `observability-readonly-client` (`orders:read`). Both use
+`OBSERVABILITY_CLIENT_SECRET` from `.env`.
+
 ```bash
-curl -u app:YOUR_APP_PASSWORD -H 'Content-Type: application/json' -d '{"customerReference":"demo-customer","amount":25.00}' http://localhost:8080/api/v1/orders
-curl -u app:YOUR_APP_PASSWORD 'http://localhost:8080/api/v1/orders?page=0&size=20'
+TOKEN=$(curl -s -d grant_type=client_credentials -d client_id=observability-client \
+  -d client_secret=YOUR_CLIENT_SECRET \
+  http://localhost:8180/realms/observability/protocol/openid-connect/token | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"customerReference":"demo-customer","amount":25.00}' http://localhost:8080/api/v1/orders
+curl -H "Authorization: Bearer $TOKEN" 'http://localhost:8080/api/v1/orders?page=0&size=20'
 ```
 
 Create returns `201 Created` with `id`, `customerReference`, `amount`, `status: "CREATED"`, and
@@ -66,6 +75,24 @@ service.
 
 Profiles: `local`, `dev`, `test`, `prod`. Supply credentials via environment or a secret manager in
 production. `.env` contains local-only credentials and must not be committed.
+
+## Security model
+
+| Surface | Mechanism |
+| --- | --- |
+| `/api/**` | OAuth2 JWT bearer tokens. Signature checked against the provider's JWKS; `iss`, `aud` (`observability-api`), `exp` and `nbf` validated. `GET` needs `orders:read`, `POST` needs `orders:write` (`@PreAuthorize`). |
+| `/actuator/health/**` | Anonymous, details hidden. For orchestrator probes. |
+| other `/actuator/**` | HTTP Basic, `MONITORING` role, internal port 8081 only. For the Prometheus scraper. |
+| everything else | Denied. |
+
+The app works with any OIDC provider; Keycloak is only the local default. Configure
+`OAUTH2_ISSUER_URI`, `OAUTH2_JWK_SET_URI` and `OAUTH2_AUDIENCE`. Scopes are read from
+`scope`/`scp`; roles from Keycloak's `realm_access.roles` or the flat `roles` claim (Entra ID,
+Okta, Auth0) and exposed as `ROLE_*`. Failures return RFC 9457 problem documents with an RFC 6750
+`WWW-Authenticate` challenge (`invalid_token`, `insufficient_scope`). Every authentication failure
+and authorization denial is logged and counted (`security_authentication_failures_total`,
+`security_authorization_denied_total`), and Prometheus alerts on spikes. Cross-origin browser
+access is off unless `CORS_ALLOWED_ORIGINS` lists origins.
 
 ## Diagnostics
 

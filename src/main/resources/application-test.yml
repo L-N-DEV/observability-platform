@@ -3,4 +3,3 @@ spring.flyway.enabled: false
 management.server.port: -1
 app.external-api.health-url: http://localhost:9999/
 app.security.monitoring.password: test-monitor-password
-app.security.application.password: test-app-password

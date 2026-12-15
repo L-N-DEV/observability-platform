@@ -21,7 +21,13 @@ public class OpenApiConfiguration {
         .components(
             new Components()
                 .addSecuritySchemes(
-                    "basicAuth",
-                    new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("basic")));
+                    "bearerAuth",
+                    new SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP)
+                        .scheme("bearer")
+                        .bearerFormat("JWT")
+                        .description(
+                            "OAuth2 access token from the configured OIDC provider."
+                                + " Scopes: orders:read, orders:write")));
   }
 }

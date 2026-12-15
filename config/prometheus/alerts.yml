@@ -63,3 +63,19 @@ groups:
           severity: warning
         annotations:
           summary: "Kafka consumer group {{ $labels.group }} lag above 10k"
+  - name: security
+    rules:
+      - alert: AuthenticationFailureSpike
+        expr: sum(rate(security_authentication_failures_total[5m])) * 60 > 30
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 30 failed authentications per minute (credential stuffing or a broken client)
+      - alert: AuthorizationDenialSpike
+        expr: sum(rate(security_authorization_denied_total[5m])) * 60 > 30
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 30 authorization denials per minute

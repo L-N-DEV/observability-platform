@@ -22,6 +22,14 @@ spring:
     connect-timeout: 1s
     timeout: 1s
   kafka.bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  security.oauth2.resourceserver.jwt:
+    # Expected "iss" claim; any OIDC provider works (Keycloak, Okta, Entra ID, Auth0, ...).
+    issuer-uri: ${OAUTH2_ISSUER_URI:http://localhost:8180/realms/observability}
+    # Signing keys are fetched from here (and cached). Set separately from the issuer so that a
+    # container can reach the provider on an internal hostname while tokens carry the public one.
+    jwk-set-uri: ${OAUTH2_JWK_SET_URI:http://localhost:8180/realms/observability/protocol/openid-connect/certs}
+    # Reject tokens minted for other services (RFC 9068 "aud" check).
+    audiences: ${OAUTH2_AUDIENCE:observability-api}
 management:
   server.port: ${MANAGEMENT_PORT:8081}
   endpoints.web.exposure.include: health,info,metrics,prometheus,threaddump,loggers,env,configprops
@@ -54,8 +62,7 @@ app.kafka-lag.consumer-group: ${KAFKA_LAG_CONSUMER_GROUP:observability-platform}
 app.security:
   monitoring.username: ${MONITORING_USERNAME:monitor}
   monitoring.password: ${MONITORING_PASSWORD}
-  application.username: ${APP_USERNAME:app}
-  application.password: ${APP_PASSWORD}
+  cors.allowed-origins: ${CORS_ALLOWED_ORIGINS:}
 info.app:
   name: "${spring.application.name}"
   description: Order service with production-grade observability

@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.*;
+import org.mapstruct.factory.Mappers;
 import org.mockito.*;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -31,7 +32,9 @@ class OrderServiceTest {
   void setup() {
     MockitoAnnotations.openMocks(this);
     registry = new SimpleMeterRegistry();
-    service = new OrderServiceImpl(repository, new OrderMapper(), new BusinessMetrics(registry));
+    service =
+        new OrderServiceImpl(
+            repository, Mappers.getMapper(OrderMapper.class), new BusinessMetrics(registry));
   }
 
   @Test

@@ -1,4 +1,4 @@
-# Reference manifest. Secrets (observability-platform-secrets) must be provisioned by your
+# Reference manifest. Secrets (observability-platform-secrets: DB_*, MONITORING_*, OAUTH2_*) must be provisioned by your
 # secret manager (External Secrets, Sealed Secrets, Vault, ...), never committed.
 apiVersion: apps/v1
 kind: Deployment
